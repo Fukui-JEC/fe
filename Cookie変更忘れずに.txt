@@ -2,7 +2,7 @@ Cookie変更忘れずに
 
             // 
             {
-                category: "ネットワーク",
+                category: "システム開発",
                 question: "",
                 image: "", 
                 choices: ["", "", "", ""],

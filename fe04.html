@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4択クイズ</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .choice-btn {
+            width: 100%;
+            margin-bottom: 10px;
+            text-align: left;
+            transition: all 0.2s;
+        }
+        .choice-btn:hover:not(:disabled) {
+            transform: translateX(5px);
+        }
+        #result-message {
+            display: none;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body class="bg-light pt-5">
+    <div class="container">
+        <div class="card shadow-sm mx-auto" style="max-width: 600px;">
+            <div class="card-body p-4">
+                <!-- ヘッダー領域 -->
+                <div class="d-flex justify-content-between align-items-start mb-4 border-bottom pb-3">
+                    <h2 class="card-title m-0 pt-1">確認クイズ</h2>
+                    <div class="text-end">
+                        <span id="progress-badge" class="badge bg-secondary mb-2 d-block"></span>
+                        <button id="reset-btn" class="btn btn-sm btn-outline-danger" style="font-size: 0.8rem;">🔄 リセット</button>
+                    </div>
+                </div>
+                
+                <!-- クイズエリア -->
+                <div id="quiz-container">
+                    <div class="mb-2">
+                        <span id="category-badge" class="badge bg-primary px-3 py-2 rounded-pill shadow-sm"></span>
+                    </div>
+                    <!-- question-text の中身は JavaScript (innerHTML) で挿入します -->
+                    <p id="question-text" class="fs-5 mb-3 fw-bold">読み込み中...</p>
+                    
+                    <!-- 問題画像エリア -->
+                    <div id="question-image-container" class="text-center mb-4 d-none">
+                        <img id="question-image" src="" alt="問題の画像" class="img-fluid w-100 rounded shadow-sm">
+                    </div>
+                    
+                    <div id="choices-container">
+                        <!-- 選択肢がJavaScriptで生成されます -->
+                    </div>
+                    
+                    <!-- 結果表示・解説エリア -->
+                    <div id="result-container" class="mt-4 text-center">
+                        <p id="result-message" class="mb-2"></p>
+                        
+                        <div id="explanation-container" class="card bg-light text-start p-3 mb-3 d-none border-0">
+                            <h6 class="fw-bold mb-2">💡 解説</h6>
+                            
+                            <!-- 解説文 (innerHTMLで挿入) -->
+                            <p id="explanation-text" class="small mb-3 text-secondary"></p>
+                            
+                            <!-- 解説画像エリア -->
+                            <div id="explanation-image-container" class="text-center mb-3 d-none">
+                                <img id="explanation-image" src="" alt="解説の画像" class="img-fluid w-100 rounded shadow-sm">
+                            </div>
+                            
+                            <div>
+                                <a id="explanation-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-info">
+                                    詳細ページを開く ↗
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- アクションボタンエリア -->
+                        <div class="d-flex justify-content-center gap-2 mt-3">
+                            <button id="review-later-btn" class="btn btn-outline-warning d-none">⭐ 後で見直す</button>
+                            <button id="next-btn" class="btn btn-primary px-4 d-none">次の問題へ</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 完了画面 -->
+                <div id="completion-container" class="text-center d-none py-4">
+                    <h3 class="text-success mb-3">全問クリア！</h3>
+                    <p class="text-muted mb-4">お疲れ様でした。</p>
+                    
+                    <!-- 一発正解数の表示パネル -->
+                    <div class="card bg-light border-0 mb-4 mx-auto shadow-sm" style="max-width: 300px;">
+                        <div class="card-body">
+                            <h5 class="card-title text-secondary fs-6">一発正解数</h5>
+                            <p class="display-4 mb-0 text-primary fw-bold">
+                                <span id="first-try-count-display">0</span><span class="fs-4 text-muted fw-normal"> / <span id="total-questions-display">0</span></span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- ボタンエリア -->
+                    <div class="d-grid gap-2 col-10 mx-auto">
+                        <button id="retry-missed-btn" onclick="retryMissedQuestions()" class="btn btn-danger fw-bold d-none">
+                            ⚠️ 不正解だった問題に再チャレンジ
+                        </button>
+                        <button id="retry-review-btn" onclick="retryReviewQuestions()" class="btn btn-warning text-dark fw-bold d-none">
+                            ⭐ 「後で見直す」問題にチャレンジ
+                        </button>
+                        <button onclick="initQuiz(true)" class="btn btn-outline-primary">
+                            最初からすべてやり直す
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const originalQuizData = [
+            // システム要件定義
+            {
+                category: "システム開発",
+                question: "システム開発の最初の工程で行う作業",
+                image: "", 
+                choices: ["システム設計", "ソフトウェア詳細設計", "システム要件定義", "ソフトウェア方式設計"],
+                correctIndex: 2,
+                explanation: "「システム要件定義」とは、システムに必要な条件（システム要件）を決める工程です。\n\n簡単にいえば「どのようなシステムを作るのか」を決めます。\n例えば、証券取引所の株式を売買するシステムならば、「株式が売買できること」「システムの応答時間が0.001秒」などです。\n\nシステム要件定義は、システム開発で最初の工程です。",
+                explanationImage: "https://hrog.net/wp-content/uploads/2022/01/image1-2-940x510.png",
+                explanationUrl: "https://wa3.i-3-i.info/word111320.html"
+            },
+
+            // DFD
+            {
+                category: "システム開発",
+                question: "以下のDFD（データフロー図）において、図中の\"〇\"が表しているものはどれか",
+                image: "images/image066.png", 
+                choices: ["アクティビティ", "データストア", "データフロー", "プロセス（処理）"],
+                correctIndex: 3,
+                explanation: "「DFD」（Data Flow Diagram：データフロー図）とは、データの流れを表す図です。\n\nDFDでは、業務プロセスの中で、データが「どこから入力」されて、「どのように処理」されて、「どこへ出力」されるのかを図示します。\n\n基本情報では\"〇\"が何を表すかが出題されることがあります。\"〇\"はプロセス（処理）を表します。下図は「受注」するときのデータの流れです。",
+                explanationImage: "images/image067.png",
+                explanationUrl: "https://wa3.i-3-i.info/word15440.html"
+            },
+            // 外部設計
+            {
+                category: "システム開発",
+                question: "画面のレイアウトや操作手順、印刷される帳票のフォーマットなど、「ユーザーから見える部分（ユーザーインターフェース）」の設計",
+                image: "", 
+                choices: ["システム要件定義", "外部設計", "プログラミング", "内部設計"],
+                correctIndex: 1,
+                explanation: "「外部設計」とは、画面レイアウトなど、利用者から見える「外側」の部分の設計です。実際にそのシステムを使う利用者に確認しながら設計します。",
+                explanationImage: "https://xtech.nikkei.com/it/article/COLUMN/20080728/311667/zu02.jpg",
+                explanationUrl: "https://wa3.i-3-i.info/word13719.html"
+            },
+            // 内部設計
+            {
+                category: "システム開発",
+                question: "データベースの構造やプログラムの流れなど、「ユーザーから見えない部分」の設計",
+                image: "", 
+                choices: ["システム要件定義", "外部設計", "プログラミング", "内部設計"],
+                correctIndex: 4,
+                explanation: "「内部設計」とは、データベースの構造やプログラムの流れなど、利用者から見えない「内部」の機能を設計する作業です。画面レイアウトなどの外部設計をもとに行います。",
+                explanationImage: "",
+                explanationUrl: "https://wa3.i-3-i.info/word13720.html"
+            },
+
+            // 継承
+            {
+                category: "システム開発",
+                question: "オブジェクト指向において、あるクラスの属性や機能がサブクラスで利用できること",
+                image: "", 
+                choices: ["オーバーライド", "カプセル化", "継承", "多相性（多態性）"],
+                correctIndex: 2,
+                explanation: "「継承」とは、親クラスのデータやメソッドを子クラスが引き継ぐことです。\n\nなお「オブジェクト指向」とは、クラスや継承という概念を使って、ソフトウェアを部品化することで、ソフトウェアの生産性を上げる手法です。",
+                explanationImage: "images/image068.png",
+                explanationUrl: "https://wa3.i-3-i.info/word1202.html"
+            },
+            // カプセル化
+            {
+                category: "システム開発",
+                question: "オブジェクト指向プログラミングにて、データとそれを操作する手続き（メソッド）を一つのオブジェクトにして、その実装をオブジェクトの内部に隠蔽すること",
+                image: "", 
+                choices: ["カプセル化", "多相性（多態性）", "継承", "クラス"],
+                correctIndex: 0,
+                explanation: "「カプセル化」とは、データとメソッドを1つにまとめて、外部から直接データにアクセスさせないようにすることです。\n\nJavaのフィールド変数をprivateにして外部から直接アクセスできないようにして、ゲッターやセッターなどのメソッドでアクセスする手法になります。",
+                explanationImage: "https://medium-company.com/wp-content/uploads/2022/05/encapsulation1.png",
+                explanationUrl: ""
+            },
+            // 多態性
+            {
+                category: "システム開発",
+                question: "オブジェクト指向プログラミングの特徴のうち、異なるクラスのオブジェクトを同一のインタフェースで操作したときに、操作対象クラスに応じた異なる動作を可能にすること",
+                image: "", 
+                choices: ["カプセル化", "多相性（多態性）", "継承", "クラス"],
+                correctIndex: 1,
+                explanation: "「多相性（多態性）」とは、異なるオブジェクトに対して同一の操作を実行したときに、対象のオブジェクトごとに異なる動作を可能にすることです。\n\n例えば、車オブジェクトと飛行機オブジェクトの両方に「移動する(move)」メソッドがあったとします。このメソッドを呼び出すと、車オブジェクトが「道路を走る」という動作をするのに対して、飛行機オブジェクトは「空を飛ぶ」という動作をします。\n\nこのように、同一の操作に対して、対象のオブジェクトごとに異なる動作を可能にすることを多相性（多態性）といいます。\n\nJavaでは、メソッドのオーバーライドによって多相性を実現します。",
+                explanationImage: "images/image069.png",
+                explanationUrl: "https://medium-company.com/%E3%83%9D%E3%83%AA%E3%83%A2%E3%83%BC%E3%83%95%E3%82%A3%E3%82%BA%E3%83%A0/"
+            },
+            // シーケンス図
+            {
+                category: "システム開発",
+                question: "UMLにおいて、オブジェクト間の相互作用を時系列に表す図",
+                image: "images/image070.png", 
+                choices: ["アクティビティ図", "コンポーネント図", "シーケンス図", "状態遷移図"],
+                correctIndex: 2,
+                explanation: "「シーケンス図」とは、オブジェクト間の相互作用（やり取り）を時系列に表した図です。\n\n上から下へ処理が流れていくので、時間の順序が分かりやすくなっています。",
+                explanationImage: "images/image071.png",
+                explanationUrl: "https://qiita.com/hukuryo/items/431e58fe7d077db882c5"
+            },
+            // ブラックボックステスト
+            {
+                category: "システム開発",
+                question: "入力と出力だけに着目し、実行結果が正しいかだけ確認するテスト",
+                image: "", 
+                choices: ["単体テスト", "受け入れテスト", "ホワイトボックステスト", "ブラックボックステスト"],
+                correctIndex: 3,
+                explanation: "「ブラックボックステスト」とは、プログラムの入力と出力だけに着目したテストです。システムが実際にどのような処理を行っているかは気にせず、出力された結果が正しければよしとします。\n\nこのように、箱の中身（具体的な処理の内容）をまったく気にしないことから、この名称で呼ばれています。",
+                explanationImage: "https://service.valtes.co.jp/s-test/wp-content/uploads/2025/12/%E3%83%9B%E3%83%AF%E3%82%A4%E3%83%88%E3%83%9C%E3%83%83%E3%82%AF%E3%82%B9%E3%83%86%E3%82%B9%E3%83%88%E3%81%A8%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%9C%E3%83%83%E3%82%AF%E3%82%B9%E3%83%86%E3%82%B9%E3%83%88.png",
+                explanationUrl: "https://wa3.i-3-i.info/word13077.html"
+            },
+            // 結合テスト
+            {
+                category: "システム開発",
+                question: "モジュール間やサブシステム間のインターフェースを確認するテスト工程。",
+                image: "", 
+                choices: ["単体テスト", "結合テスト", "システムテスト", "運用テスト"],
+                correctIndex: 1,
+                explanation: "「結合テスト」とは、単体テストで作った「登録機能」「検索機能」などの機能を「結合」して、1つのシステムとして動作するか確認するテストです。Aさんが作った機能と、Bさんが作った機能を結合して、きちんと動くかどうかテストするイメージです。\n\nちなみに、「インターフェースを確認」とは、「きちんと機能と機能がつながるか」を確認することです。",
+                explanationImage: "images/image072.png",
+                explanationUrl: "https://wa3.i-3-i.info/word15917.html"
+            },
+            // システムテスト
+            {
+                category: "システム開発",
+                question: "以下のテストのうち、処理スピードなどの性能が問題ないかなどを確認するテスト工程",
+                image: "", 
+                choices: ["単体テスト", "結合テスト", "システムテスト", "運用テスト"],
+                correctIndex: 2,
+                explanation: "「システムテスト」（総合テスト）とは、結合テストで動くようになったシステムに対して、全体の性能（処理スピード、大量のデータへの耐久性など）や全体の機能を確認するテストです。いわゆるシステムの卒業試験です。",
+                explanationImage: "https://p.e-words.jp/img/System-Testing.webp",
+                explanationUrl: "https://wa3.i-3-i.info/word15915.html"
+            },
+            // 運用テスト
+            {
+                category: "システム開発",
+                question: "本番と同じ環境でシステムを運用し、業務用件通りにシステムが動作するかを確認するテスト",
+                image: "", 
+                choices: ["単体テスト", "結合テスト", "システムテスト", "運用テスト"],
+                correctIndex: 3,
+                explanation: "「運用テスト」とは、本番環境でシステムを運用し、利用者に提供して問題ないか、システムが要求を満足しているかを確認するテストです。",
+                explanationImage: "https://p.e-words.jp/img/Operational-Testing.webp",
+                explanationUrl: "https://wa3.i-3-i.info/word15921.html"
+            },
+            // リグレッションテスト
+            {
+                category: "システム開発",
+                question: "システムのバグ修正や機能追加を行ったことによって、別のところで新しいバグが出ていないか確認するテスト",
+                image: "", 
+                choices: ["運用テスト", "結合テスト", "システムテスト", "リグレッションテスト"],
+                correctIndex: 3,
+                explanation: "「リグレッションテスト」（回帰テスト）とは、プログラムの一部を変更・修正したために、その変更によって予想外のところに新しいバグが出ていないか確認するテストです。",
+                explanationImage: "https://www.yaz.co.jp/tec-blog/wp/wp-content/uploads/2022/01/b5d634c30847f11a291ecf8d95ac5150.png",
+                explanationUrl: "https://wa3.i-3-i.info/word12331.html"
+            },
+            // リバースエンジニアリング
+            {
+                category: "システム開発",
+                question: "すでに存在しているソフトウェアを解析し、その仕様や設計を取り出すこと",
+                image: "", 
+                choices: ["リバースエンジニアリング", "ソーシャルエンジニアリング", "リファクタリング", "フォワードエンジニアリング"],
+                correctIndex: 0,
+                explanation: "「リバースエンジニアリング」とは、すでに存在しているソフトウェアを解析して、その仕様や設計を取り出す手法です。\n\n他人が開発したソフトウェアをリバースエンジニアリングすると犯罪になる場合があります。",
+                explanationImage: "images/image073.png",
+                explanationUrl: "https://wa3.i-3-i.info/word14001.html"
+            },
+            // リファクタリング
+            {
+                category: "マネジメント",
+                question: "プログラムの機能や仕様は変えずに、中身のソースコードを読みやすいように改善したり、修正しやすい構造に書き直すこと",
+                image: "", 
+                choices: ["デバッグ", "リバースエンジニアリング", "リファクタリング", "リグレッションテスト"],
+                correctIndex: 2,
+                explanation: "「リファクタリング」とは、すでに正しく動いているプログラムについて、機能は変えずに、中身のコードを書き直すことです。\n\nプログラムを見直して「きれいに・後から読みやすく」します。",
+                explanationImage: "",
+                explanationUrl: "https://wa3.i-3-i.info/word1494.html"
+            },
+            // ローコード開発
+            {
+                category: "システム開発",
+                question: "ソースコードをほとんど書かず、専用のツールを使って、GUIを用いた操作で部品を組み合わせて、ソフトウェアを開発すること",
+                image: "", 
+                choices: ["アジャイル開発", "RPA", "ノーコード開発", "ローコード開発"],
+                correctIndex: 3,
+                explanation: "「ローコード開発」（Low-Code開発）とは、ソースコードを「ほとんど」書かずにソフトウェアを開発することです。\n\nスクラッチのようにGUIで用意された部品を組み合わせてアプリケーションを開発します。\n\nまた、ソースコードを「一切」書かずにアプリケーションを開発することを「ノーコード開発」（No-Code開発）といいます。",
+                explanationImage: "https://www.intra-mart.jp/dcms_media/image/gif_web_lowcode_kv.gif",
+                explanationUrl: "https://wa3.i-3-i.info/word19377.html"
+            },
+            // // 構成管理
+            // {
+            //     category: "システム開発",
+            //     question: "ソフトウェア開発で行う構成管理では何を管理するか",
+            //     image: "", 
+            //     choices: ["開発の進捗状況", "開発スケジュール", "プログラムのバージョン", "プロジェクト組織の編成"],
+            //     correctIndex: 2,
+            //     explanation: "ソフトウェア開発における「構成管理」とは、",
+            //     explanationImage: "",
+            //     explanationUrl: ""
+            // },
+
+            // プロジェクトの特性
+            {
+                category: "システム開発",
+                question: "プロジェクトの特性はどれか",
+                image: "", 
+                choices: ["独自性はあるが、期限がない", "独自性はないが、期限がある", "独自性も期限もある", "独自性も期限もない"],
+                correctIndex: 2,
+                explanation: "「プロジェクト」とは、独自の商品やサービスを、期限内に作るための業務です。以下の特徴があります。\n\n・期限が決められている（有期性）\n・成果物が唯一無二の商品やサービスである（独自性）\n\n身近な例では、受験勉強や就職活動もプロジェクトといえます。\n\n規模の大きい例では、リニアモーターカーの建設や、月面着陸計画などもプロジェクトの一例です。",
+                explanationImage: "https://www.i-think.co.jp/wp-content/themes/i-think-html/dist/assets/images/about-image-01.jpg",
+                explanationUrl: "https://wa3.i-3-i.info/word11485.html"
+            },
+            // ステークホルダー
+            {
+                category: "システム開発",
+                question: "プロジェクトと利害関係にある人",
+                image: "", 
+                choices: ["プロジェクトマネージャー", "メンバー", "ステークホルダー", "エンドユーザー"],
+                correctIndex: 2,
+                explanation: "「ステークホルダー」（Stakeholder）とは、「利害関係者」のことで、プロジェクトと利害関係にある人のことです。プロジェクト活動の影響を受ける人すべてを指します。\n\n具体的には、具体例は、従業員、株主、取引先、消費者、行政機関、地域社会などです。\n\nそのプロジェクトが利益になるものだけでなく、不利益になる人も含まれます。",
+                explanationImage: "https://p1.potaufeu.asahi.com/c287-p/picture/28155929/9df1f544869a5967282b7cfbd3216144.png",
+                explanationUrl: ""
+            },
+            // WBS
+            {
+                category: "マネジメント",
+                question: "プロジェクトという1つの大きな作業を階層に分解して、管理可能な大きさに細分化したもの",
+                image: "images/image074.png", 
+                choices: ["WBS", "DFD", "アローダイアグラム", "マイルストーンチャート"],
+                correctIndex: 0,
+                explanation: "「WBS」（Work Breakdown Structure）とは、やらなければならない作業を細かい作業に分解し、階層的な図で表したものです。\n\nプロジェクトでどんな作業が必要なのか、どれくらいの時間がかかりそうかを明確にするためにWBSを作成します。",
+                explanationImage: "https://blog.gptech.jp/wp-content/uploads/2021/04/WBS_%E3%82%AB%E3%83%AC%E3%83%BC-1-1024x763.png",
+                explanationUrl: "https://wa3.i-3-i.info/word11757.html"
+            },
+
+            // トレンドチャート
+            {
+                category: "システム開発",
+                question: "作業の進捗状況と、予算の消費状況を関連付けて折れ線で示したグラフ",
+                image: "images/image075.png", 
+                choices: ["アローダイアグラム", "DFD", "トレンドチャート", "プレシデンスダイアグラム"],
+                correctIndex: 2,
+                explanation: "「トレンドチャート」とは、作業の進捗状況と、予算の消費状況を関連付けた折れ線グラフです。予定と実績の2つの折れ線グラフを描きます。\n\n作業の進捗状況と予算の消費状況を同時に確認できます。",
+                explanationImage: "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-image-store.s3.ap-northeast-1.amazonaws.com%2F0%2F591618%2F4946df49-7037-5879-467a-b7612bd0612e.png?ixlib=rb-4.1.1&auto=format&gif-q=60&q=75&s=e5e03671cda8202e53e9200ab0bbdd85",
+                explanationUrl: "https://e-words.jp/w/%E3%83%88%E3%83%AC%E3%83%B3%E3%83%89%E3%83%81%E3%83%A3%E3%83%BC%E3%83%88.html"
+            },
+
+
+
+        ];
+
+        // 状態管理
+        let queueIndices = [];       
+        let attemptedIndices = [];   
+        let firstTryCorrectCount = 0;
+        let missedFirstTryIndices = []; 
+        let reviewLaterIndices = []; 
+        let currentQuestion = null;
+        let currentQuestionIndex = null; 
+
+        // --- テキストフォーマット用の関数 ---
+        // HTML特殊文字をエスケープ処理した上で、\n を <br> タグに変換します
+        function formatText(text) {
+            if (!text) return "";
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;")
+                .replace(/\n/g, "<br>");
+        }
+
+        // --- Cookie操作 ---
+        const COOKIE_NAME = "quiz_progress_fe04";
+
+        function saveProgressToCookie() {
+            const expires = new Date(Date.now() + 30 * 86400000).toUTCString();
+            const saveData = {
+                queue: queueIndices,
+                attempted: attemptedIndices,
+                firstTryCount: firstTryCorrectCount,
+                missedFirstTry: missedFirstTryIndices,
+                reviewLater: reviewLaterIndices
+            };
+            document.cookie = `${COOKIE_NAME}=${JSON.stringify(saveData)}; expires=${expires}; path=/`;
+        }
+
+        function loadProgressFromCookie() {
+            const match = document.cookie.match(new RegExp(`(?:^|; )${COOKIE_NAME}=([^;]+)`));
+            if (match) {
+                try {
+                    const parsed = JSON.parse(match[1]);
+                    if (Array.isArray(parsed)) {
+                        return { queue: parsed, attempted: [], firstTryCount: 0, missedFirstTry: [], reviewLater: [] };
+                    }
+                    return parsed;
+                } catch (e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        function clearProgressCookie() {
+            document.cookie = `${COOKIE_NAME}=; max-age=0; path=/`;
+        }
+
+        // --- DOM要素 ---
+        const progressBadge = document.getElementById("progress-badge");
+        const categoryBadge = document.getElementById("category-badge");
+        const questionText = document.getElementById("question-text");
+        
+        const questionImageContainer = document.getElementById("question-image-container");
+        const questionImage = document.getElementById("question-image");
+        
+        const choicesContainer = document.getElementById("choices-container");
+        const resultMessage = document.getElementById("result-message");
+        const nextBtn = document.getElementById("next-btn");
+        const reviewLaterBtn = document.getElementById("review-later-btn");
+        const resetBtn = document.getElementById("reset-btn");
+        const quizContainer = document.getElementById("quiz-container");
+        
+        const completionContainer = document.getElementById("completion-container");
+        const firstTryCountDisplay = document.getElementById("first-try-count-display");
+        const totalQuestionsDisplay = document.getElementById("total-questions-display");
+        const retryMissedBtn = document.getElementById("retry-missed-btn");
+        const retryReviewBtn = document.getElementById("retry-review-btn");
+        
+        const explanationContainer = document.getElementById("explanation-container");
+        const explanationText = document.getElementById("explanation-text");
+        
+        const explanationImageContainer = document.getElementById("explanation-image-container");
+        const explanationImage = document.getElementById("explanation-image");
+        
+        const explanationLink = document.getElementById("explanation-link");
+
+        // --- 初期化処理 ---
+        function initQuiz(forceReset = false) {
+            if (forceReset) {
+                clearProgressCookie();
+                queueIndices = null;
+            }
+
+            const savedData = loadProgressFromCookie();
+            const isValidSave = savedData && 
+                                Array.isArray(savedData.queue) &&
+                                savedData.queue.every(idx => idx >= 0 && idx < originalQuizData.length);
+
+            if (!forceReset && isValidSave) {
+                queueIndices = savedData.queue;
+                attemptedIndices = savedData.attempted || [];
+                firstTryCorrectCount = savedData.firstTryCount || 0;
+                missedFirstTryIndices = savedData.missedFirstTry || [];
+                reviewLaterIndices = savedData.reviewLater || [];
+            } else {
+                queueIndices = originalQuizData.map((_, index) => index);
+                attemptedIndices = [];
+                firstTryCorrectCount = 0;
+                missedFirstTryIndices = [];
+                reviewLaterIndices = [];
+            }
+
+            quizContainer.classList.remove("d-none");
+            completionContainer.classList.add("d-none");
+            resetBtn.style.display = "inline-block";
+            
+            loadNextQuestion();
+        }
+
+        // --- 不正解問題への再挑戦 ---
+        function retryMissedQuestions() {
+            queueIndices = [...missedFirstTryIndices];
+            attemptedIndices = [];
+            firstTryCorrectCount = 0;
+            missedFirstTryIndices = [];
+            saveProgressToCookie();
+            
+            quizContainer.classList.remove("d-none");
+            completionContainer.classList.add("d-none");
+            resetBtn.style.display = "inline-block";
+            
+            loadNextQuestion();
+        }
+
+        // --- 「後で見直す」問題への再挑戦 ---
+        function retryReviewQuestions() {
+            queueIndices = [...reviewLaterIndices];
+            attemptedIndices = [];
+            firstTryCorrectCount = 0;
+            missedFirstTryIndices = [];
+            saveProgressToCookie();
+            
+            quizContainer.classList.remove("d-none");
+            completionContainer.classList.add("d-none");
+            resetBtn.style.display = "inline-block";
+            
+            loadNextQuestion();
+        }
+
+        // --- 問題読み込み ---
+        function loadNextQuestion() {
+            if (queueIndices.length === 0) {
+                saveProgressToCookie(); 
+
+                quizContainer.classList.add("d-none");
+                completionContainer.classList.remove("d-none");
+                progressBadge.textContent = "クリア！";
+                resetBtn.style.display = "none";
+                
+                const currentSessionTotal = firstTryCorrectCount + missedFirstTryIndices.length;
+                firstTryCountDisplay.textContent = firstTryCorrectCount;
+                totalQuestionsDisplay.textContent = currentSessionTotal;
+
+                if (missedFirstTryIndices.length > 0) {
+                    retryMissedBtn.classList.remove("d-none");
+                } else {
+                    retryMissedBtn.classList.add("d-none");
+                }
+
+                if (reviewLaterIndices.length > 0) {
+                    retryReviewBtn.textContent = `⭐ 「後で見直す」問題にチャレンジ (${reviewLaterIndices.length}問)`;
+                    retryReviewBtn.classList.remove("d-none");
+                } else {
+                    retryReviewBtn.classList.add("d-none");
+                }
+                
+                return;
+            }
+
+            currentQuestionIndex = queueIndices[0];
+            currentQuestion = originalQuizData[currentQuestionIndex];
+
+            // UIの初期化
+            progressBadge.textContent = `残り ${queueIndices.length} 問`;
+            categoryBadge.textContent = currentQuestion.category;
+            
+            // 【変更】改行を反映させるため formatText を経由して innerHTML に挿入
+            questionText.innerHTML = formatText(currentQuestion.question);
+            
+            // 問題画像の表示判定
+            if (currentQuestion.image) {
+                questionImage.src = currentQuestion.image;
+                questionImageContainer.classList.remove("d-none");
+            } else {
+                questionImage.src = "";
+                questionImageContainer.classList.add("d-none");
+            }
+
+            choicesContainer.innerHTML = "";
+            resultMessage.style.display = "none";
+            explanationContainer.classList.add("d-none");
+            nextBtn.classList.add("d-none");
+            reviewLaterBtn.classList.add("d-none");
+
+            if (reviewLaterIndices.includes(currentQuestionIndex)) {
+                reviewLaterBtn.classList.replace("btn-outline-warning", "btn-warning");
+                reviewLaterBtn.textContent = "⭐ 見直しリストに登録済み";
+            } else {
+                reviewLaterBtn.classList.replace("btn-warning", "btn-outline-warning");
+                reviewLaterBtn.textContent = "⭐ 後で見直す";
+            }
+
+            currentQuestion.choices.forEach((choice, index) => {
+                const button = document.createElement("button");
+                button.textContent = choice;
+                button.className = "btn btn-outline-secondary choice-btn p-3";
+                button.onclick = () => checkAnswer(index, button);
+                choicesContainer.appendChild(button);
+            });
+        }
+
+        // --- 解答チェック ---
+        function checkAnswer(selectedIndex, clickedButton) {
+            const buttons = choicesContainer.querySelectorAll("button");
+            buttons.forEach(btn => btn.disabled = true);
+
+            const answeredIndex = queueIndices.shift(); 
+            
+            const isFirstTry = !attemptedIndices.includes(answeredIndex);
+            if (isFirstTry) {
+                attemptedIndices.push(answeredIndex);
+            }
+            
+            resultMessage.style.display = "block";
+
+            if (selectedIndex === currentQuestion.correctIndex) {
+                if (isFirstTry) {
+                    firstTryCorrectCount++;
+                }
+
+                clickedButton.classList.remove("btn-outline-secondary");
+                clickedButton.classList.add("btn-success", "text-white");
+                resultMessage.textContent = "⭕ 正解！";
+                resultMessage.className = "text-success mb-2";
+            } else {
+                if (isFirstTry) {
+                    missedFirstTryIndices.push(answeredIndex);
+                }
+                
+                queueIndices.push(answeredIndex);
+
+                clickedButton.classList.remove("btn-outline-secondary");
+                clickedButton.classList.add("btn-danger", "text-white");
+                buttons[currentQuestion.correctIndex].classList.remove("btn-outline-secondary");
+                buttons[currentQuestion.correctIndex].classList.add("btn-success", "text-white");
+
+                resultMessage.textContent = "❌ 不正解... (後で再出題されます)";
+                resultMessage.className = "text-danger mb-2";
+            }
+
+            saveProgressToCookie();
+
+            // 解説の表示ロジック
+            if (currentQuestion.explanation) {
+                // 【変更】改行を反映させるため formatText を経由して innerHTML に挿入
+                explanationText.innerHTML = formatText(currentQuestion.explanation);
+                
+                if (currentQuestion.explanationImage) {
+                    explanationImage.src = currentQuestion.explanationImage;
+                    explanationImageContainer.classList.remove("d-none");
+                } else {
+                    explanationImage.src = "";
+                    explanationImageContainer.classList.add("d-none");
+                }
+
+                if (currentQuestion.explanationUrl) {
+                    explanationLink.href = currentQuestion.explanationUrl;
+                    explanationLink.classList.remove("d-none");
+                } else {
+                    explanationLink.classList.add("d-none");
+                }
+                explanationContainer.classList.remove("d-none");
+            }
+
+            nextBtn.classList.remove("d-none");
+            reviewLaterBtn.classList.remove("d-none");
+        }
+
+        // --- 「後で見直す」ボタンのクリック処理 ---
+        reviewLaterBtn.addEventListener("click", () => {
+            if (reviewLaterIndices.includes(currentQuestionIndex)) {
+                reviewLaterIndices = reviewLaterIndices.filter(index => index !== currentQuestionIndex);
+                saveProgressToCookie();
+                
+                reviewLaterBtn.classList.replace("btn-warning", "btn-outline-warning");
+                reviewLaterBtn.textContent = "⭐ 後で見直す";
+            } else {
+                reviewLaterIndices.push(currentQuestionIndex);
+                saveProgressToCookie();
+                
+                reviewLaterBtn.classList.replace("btn-outline-warning", "btn-warning");
+                reviewLaterBtn.textContent = "⭐ 見直しリストに登録済み";
+            }
+        });
+
+        // --- リセット処理 ---
+        resetBtn.addEventListener("click", () => {
+            if (confirm("これまでの解答状況をリセットして、最初からやり直しますか？")) {
+                initQuiz(true);
+            }
+        });
+
+        // イベント設定
+        nextBtn.addEventListener("click", loadNextQuestion);
+        window.onload = () => initQuiz(false);
+    </script>
+</body>
+</html>
