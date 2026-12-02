@@ -343,7 +343,7 @@
 
             // トレンドチャート
             {
-                category: "システム開発",
+                category: "マネジメント",
                 question: "作業の進捗状況と、予算の消費状況を関連付けて折れ線で示したグラフ",
                 image: "images/image075.png", 
                 choices: ["アローダイアグラム", "DFD", "トレンドチャート", "プレシデンスダイアグラム"],
@@ -352,7 +352,94 @@
                 explanationImage: "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-image-store.s3.ap-northeast-1.amazonaws.com%2F0%2F591618%2F4946df49-7037-5879-467a-b7612bd0612e.png?ixlib=rb-4.1.1&auto=format&gif-q=60&q=75&s=e5e03671cda8202e53e9200ab0bbdd85",
                 explanationUrl: "https://e-words.jp/w/%E3%83%88%E3%83%AC%E3%83%B3%E3%83%89%E3%83%81%E3%83%A3%E3%83%BC%E3%83%88.html"
             },
-
+            // クラッシング
+            {
+                category: "マネジメント",
+                question: "プロジェクトのスケジュールを短縮するために、新しい人員を増やしたり、残業などの時間外作業時間を増やすこと。",
+                image: "", 
+                choices: ["クラッシング", "クリティカルチェーン法", "ファストラッキング", "モンテカルロ法"],
+                correctIndex: 0,
+                explanation: "「クラッシング」（Crashing）とは、投入する資源を増やしてスケジュールを短縮する方法です。\n\n具体的には、新しい要員を増やしたり、メンバーの時間外勤務を増やしたりして、プロジェクトのスケジュールを短縮します。\n\nなお、クラッシュ（Crash）には「急激な変化」というニュアンスがあり、ここからクラッシング（Crashing）は「スケジュールを急激に短縮する」という意味になります。",
+                explanationImage: "https://p.e-words.jp/img/Crashing.webp",
+                explanationUrl: "https://wa3.i-3-i.info/word19479.html"
+            },
+            // ファストトラッキング
+            {
+                category: "マネジメント",
+                question: "プロジェクトのスケジュールを短縮するために、作業を並列に実行すること。",
+                image: "", 
+                choices: ["クラッシング", "クリティカルチェーン法", "ファストラッキング", "モンテカルロ法"],
+                correctIndex: 2,
+                explanation: "「ファストトラッキング」（Fast Tracking）とは、作業を並列に実行してスケジュールを短縮する方法です。",
+                explanationImage: "https://p.e-words.jp/fig/schedule-compression.svg",
+                explanationUrl: "https://wa3.i-3-i.info/word19478.html"
+            },
+            // ファンクションポイント法
+            {
+                category: "マネジメント",
+                question: "外部入出力やファイル数、画面数、インタフェースなど、機能の個数や特性などから開発規模を見積もる手法",
+                image: "", 
+                choices: ["COCOMO", "ファンクションポイント法", "プログラムステップ法", "類推見積法"],
+                correctIndex: 1,
+                explanation: "「ファンクションポイント法」とは、システムの機能（ファンクション）に点数(ポイント)を付けて見積もる方法です。\n\n具体的には画面の数やファイルの数など、ソフトウェアが持つ機能の数をもとに、開発規模を見積もります。ユーザーに見える入力や出力などの機能単位で見積もるので、見積もりの根拠が分かりやすく、ユーザーにも納得してもらいやすいというメリットがあります。",
+                explanationImage: "https://itmanabi.com/wp-content/uploads/2023/05/function-point_image.png",
+                explanationUrl: "https://wa3.i-3-i.info/word16039.html"
+            },
+            // リスクの受容（保有）
+            {
+                category: "マネジメント",
+                question: "リスク対応策のうち、リスクの発生確率や影響度が非常に小さいため、あえて何もしないこと。",
+                image: "", 
+                choices: ["リスクの回避", "リスクの軽減（低減）", "リスクの受容（保有）", "リスクの移転（転嫁）"],
+                correctIndex: 2,
+                explanation: "「リスクの受容（保有）」とは、あえて何も対策しないことです。もしものときはその損害を受け入れます（受容）。『例：画面の保護フィルムは高いから貼らない。もし割れたら、その時はその時だ』",
+                explanationImage: "images/image076.png",
+                explanationUrl: "https://wa3.i-3-i.info/word18829.html"
+            },
+            // リスクの転嫁（移転）
+            {
+                category: "マネジメント",
+                question: "リスク対応策のうち、保険に入る、他社に業務を委託するなど、リスクを他社に移すこと。",
+                image: "", 
+                choices: ["リスクの回避", "リスクの軽減（低減）", "リスクの受容（保有）", "リスクの転嫁（移転）"],
+                correctIndex: 3,
+                explanation: "「リスクの転嫁（移転）」とは、「保険」をかけるなどして万が一のときの被害を別の会社に肩代わりしてもらうことです。「保険」とくれば必ず「リスクの転嫁」です。『例：月々お金を払ってAppleCare（端末保証・保険）に入る』",
+                explanationImage: "images/image076.png",
+                explanationUrl: "https://wa3.i-3-i.info/word18826.html"
+            },
+            // 一斉移行方式
+            {
+                category: "マネジメント",
+                question: "現在のシステムを止めて、新しいシステムに一気に切り替える方式",
+                image: "", 
+                choices: ["段階的移行方式", "並行移行方式", "一斉移行方式", "順次移行方式"],
+                correctIndex: 2,
+                explanation: "「一斉移行方式」とは、旧システムから新システムに一斉に切り替える方式のことです。\n\nこの方式では2つのシステムを同時に運用する必要がないため、コストが安く済みます。\n\n反面、一気に切り替えを行うので問題が起きたときの被害は大きくなります。",
+                explanationImage: "images\image077.png",
+                explanationUrl: "https://ryushiru.com/ap-system-migration-method/"
+            },
+            // 
+            {
+                category: "マネジメント",
+                question: "",
+                image: "", 
+                choices: ["", "", "", ""],
+                correctIndex: ,
+                explanation: "",
+                explanationImage: "",
+                explanationUrl: ""
+            },
+            // 
+            {
+                category: "マネジメント",
+                question: "",
+                image: "", 
+                choices: ["", "", "", ""],
+                correctIndex: ,
+                explanation: "",
+                explanationImage: "",
+                explanationUrl: ""
+            },
 
 
         ];
