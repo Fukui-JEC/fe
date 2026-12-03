@@ -143,12 +143,12 @@
             // 外部設計
             {
                 category: "システム開発",
-                question: "画面のレイアウトや操作手順、印刷される帳票のフォーマットなど、「ユーザーから見える部分（ユーザーインターフェース）」の設計",
+                question: "画面のレイアウトや操作手順、印刷される帳票のフォーマットなど、「ユーザーから見える部分」（ユーザーインターフェース）の設計",
                 image: "", 
-                choices: ["システム要件定義", "外部設計", "プログラミング", "内部設計"],
+                choices: ["システム要件定義", "外部設計", "内部設計", "プログラミング"],
                 correctIndex: 1,
-                explanation: "「外部設計」とは、画面レイアウトなど、利用者から見える「外側」の部分の設計です。実際にそのシステムを使う利用者に確認しながら設計します。",
-                explanationImage: "https://xtech.nikkei.com/it/article/COLUMN/20080728/311667/zu02.jpg",
+                explanation: "「外部設計」とは、画面レイアウトなど、利用者から見える「外側」の部分の設計です。\n\n実際にそのシステムを使う利用者に確認しながら設計します。\n\n▼画面レイアウト",
+                explanationImage: "https://x-buzz.co.jp/wp-content/uploads/2022/12/waiya-fure-mu-656x1024.png",
                 explanationUrl: "https://wa3.i-3-i.info/word13719.html"
             },
             // 内部設計
@@ -156,9 +156,9 @@
                 category: "システム開発",
                 question: "データベースの構造やプログラムの流れなど、「ユーザーから見えない部分」の設計",
                 image: "", 
-                choices: ["システム要件定義", "外部設計", "プログラミング", "内部設計"],
-                correctIndex: 3,
-                explanation: "「内部設計」とは、データベースの構造やプログラムの流れなど、利用者から見えない「内部」の機能を設計する作業です。画面レイアウトなどの外部設計をもとに行います。",
+                choices: ["システム要件定義", "外部設計", "内部設計", "プログラミング"],
+                correctIndex: 2,
+                explanation: "「内部設計」とは、データベースの構造やプログラムの流れなど、利用者から見えない「内部」の設計です。画面レイアウトなどの外部設計をもとに行います。",
                 explanationImage: "",
                 explanationUrl: "https://wa3.i-3-i.info/word13720.html"
             },
@@ -166,24 +166,24 @@
             // 継承
             {
                 category: "システム開発",
-                question: "オブジェクト指向において、あるクラスの属性や機能がサブクラスで利用できること",
+                question: "オブジェクト指向において、あるクラスの属性や機能をサブクラスで利用できるようにすること",
                 image: "", 
                 choices: ["オーバーライド", "カプセル化", "継承", "多相性（多態性）"],
                 correctIndex: 2,
-                explanation: "「継承」とは、親クラスのデータやメソッドを子クラスが引き継ぐことです。\n\nなお「オブジェクト指向」とは、クラスや継承という概念を使って、ソフトウェアを部品化することで、ソフトウェアの生産性を上げる手法です。",
+                explanation: "「継承」とは、親クラスのデータやメソッドを子クラスが引き継ぐことです。\n\nなお「オブジェクト指向」とは、クラスや継承を使ったプログラミング手法です。",
                 explanationImage: "images/image068.png",
                 explanationUrl: "https://wa3.i-3-i.info/word1202.html"
             },
             // カプセル化
             {
                 category: "システム開発",
-                question: "オブジェクト指向プログラミングにて、データとそれを操作する手続き（メソッド）を一つのオブジェクトにして、その実装をオブジェクトの内部に隠蔽すること",
+                question: "オブジェクト指向プログラミングにおいて、データを外側から直接アクセスされないように保護すること。",
                 image: "", 
                 choices: ["カプセル化", "多相性（多態性）", "継承", "クラス"],
                 correctIndex: 0,
-                explanation: "「カプセル化」とは、データとメソッドを1つにまとめて、外部から直接データにアクセスさせないようにすることです。\n\nJavaのフィールド変数をprivateにして外部から直接アクセスできないようにして、ゲッターやセッターなどのメソッドでアクセスする手法になります。",
+                explanation: "「カプセル化」とは、データとメソッドを1つにまとめて、外部から直接データにアクセスさせないようにすることです。\n\nJavaのフィールド変数をprivateにして外部から直接アクセスできないようにして、ゲッターやセッターなどのメソッドでアクセスします。",
                 explanationImage: "https://medium-company.com/wp-content/uploads/2022/05/encapsulation1.png",
-                explanationUrl: ""
+                explanationUrl: "https://medium-company.com/%E3%82%AB%E3%83%97%E3%82%BB%E3%83%AB%E5%8C%96/"
             },
             // 多態性
             {
@@ -417,6 +417,42 @@
                 explanation: "「一斉移行方式」とは、旧システムから新システムに一斉に切り替える方式のことです。\n\nこの方式では2つのシステムを同時に運用する必要がないため、コストが安く済みます。\n\n反面、一気に切り替えを行うので問題が起きたときの被害は大きくなります。",
                 explanationImage: "images\image077.png",
                 explanationUrl: "https://ryushiru.com/ap-system-migration-method/"
+            },
+
+            // ローカルサービスデスク
+            {
+                category: "マネジメント",
+                question: "ユーザーが住んでいる地域ごとにサービスデスクを設置する形態",
+                image: "", 
+                choices: ["中央サービスデスク", "ローカルサービスデスク", "バーチャルサービスデスク", "フォロー・ザ・サン"],
+                correctIndex: 1,
+                explanation: "「ローカルサービスデスク」（Local Service Desk）とは、ユーザーが住んでいる地域ごとにサービスデスクを設置する形態です。\n\n例えば、日本とアメリカで展開しているITサービスならば、日本とアメリカの両方にサービスデスクを設置します。\n\nこれにより、言語や文化の異なる利用者への対応ができるようになります。",
+                explanationImage: "https://p.e-words.jp/exam/fe-tb-m-06-15-04-01-desk-types.svg",
+                explanationUrl: "https://wa3.i-3-i.info/word16570.html"
+            },
+
+            // サージ保護
+            {
+                category: "マネジメント",
+                question: "落雷によって発生する過電圧の被害から保護するもの",
+                image: "", 
+                choices: ["サージ保護", "UPS", "ミラーリング", "サーマルスロットリング"],
+                correctIndex: 0,
+                explanation: "「サージ保護」とは、落雷などで瞬間的に発生する高い電圧からシステムを守ることです。\n\n落雷によって起きる過電圧のことを「雷サージ」といいます。",
+                explanationImage: "https://cdn.sanwa.co.jp/product/syohin_img/T/TAP-SPNTADSL_MA.jpg",
+                explanationUrl: "https://wa3.i-3-i.info/word110778.html"
+            },
+
+            // コーポレートガバナンス
+            {
+                category: "マネジメント",
+                question: "経営者が会社を私物化していないかなど、株主などが企業活動を監視すること",
+                image: "", 
+                choices: ["コアコンピタンス", "コーポレートアイデンティティ", "コーポレートガバナンス", "ステークホルダーアナリシス"],
+                correctIndex: 2,
+                explanation: "「コーポレートガバナンス」（企業統治）とは、株主を中心としたステークホルダーが、企業活動を監視することです。\n\n一般的には、会社を健全に経営するのは経営者の役割です。しかし実際には、経営者が会社を私物化したことによって起こる不祥事が後を絶ちません。\n\nそのため、コーポレートガバナンスでは、トップマネジメント（経営陣）の企業活動を監視します。また、コーポレートガバナンスでは、組織の内部に自浄能力があるかなども監視します。",
+                explanationImage: "images/image078.png",
+                explanationUrl: "https://wa3.i-3-i.info/word15653.html"
             },
 
         ];
