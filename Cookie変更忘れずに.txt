@@ -2,7 +2,7 @@ Cookie変更忘れずに
 
             // 
             {
-                category: "システム開発",
+                category: "システム戦略",
                 question: "",
                 image: "", 
                 choices: ["", "", "", ""],
@@ -12,6 +12,4 @@ Cookie変更忘れずに
                 explanationUrl: ""
             },
 
-fe01: 完成
-fe02: 完成
 

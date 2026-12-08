@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4択クイズ</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .choice-btn {
+            width: 100%;
+            margin-bottom: 10px;
+            text-align: left;
+            transition: all 0.2s;
+        }
+        .choice-btn:hover:not(:disabled) {
+            transform: translateX(5px);
+        }
+        #result-message {
+            display: none;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body class="bg-light pt-5">
+    <div class="container">
+        <div class="card shadow-sm mx-auto" style="max-width: 600px;">
+            <div class="card-body p-4">
+                <!-- ヘッダー領域 -->
+                <div class="d-flex justify-content-between align-items-start mb-4 border-bottom pb-3">
+                    <h2 class="card-title m-0 pt-1">確認クイズ</h2>
+                    <div class="text-end">
+                        <span id="progress-badge" class="badge bg-secondary mb-2 d-block"></span>
+                        <button id="reset-btn" class="btn btn-sm btn-outline-danger" style="font-size: 0.8rem;">🔄 リセット</button>
+                    </div>
+                </div>
+                
+                <!-- クイズエリア -->
+                <div id="quiz-container">
+                    <div class="mb-2">
+                        <span id="category-badge" class="badge bg-primary px-3 py-2 rounded-pill shadow-sm"></span>
+                    </div>
+                    <!-- question-text の中身は JavaScript (innerHTML) で挿入します -->
+                    <p id="question-text" class="fs-5 mb-3 fw-bold">読み込み中...</p>
+                    
+                    <!-- 問題画像エリア -->
+                    <div id="question-image-container" class="text-center mb-4 d-none">
+                        <img id="question-image" src="" alt="問題の画像" class="img-fluid w-100 rounded shadow-sm">
+                    </div>
+                    
+                    <div id="choices-container">
+                        <!-- 選択肢がJavaScriptで生成されます -->
+                    </div>
+                    
+                    <!-- 結果表示・解説エリア -->
+                    <div id="result-container" class="mt-4 text-center">
+                        <p id="result-message" class="mb-2"></p>
+                        
+                        <div id="explanation-container" class="card bg-light text-start p-3 mb-3 d-none border-0">
+                            <h6 class="fw-bold mb-2">💡 解説</h6>
+                            
+                            <!-- 解説文 (innerHTMLで挿入) -->
+                            <p id="explanation-text" class="small mb-3 text-secondary"></p>
+                            
+                            <!-- 解説画像エリア -->
+                            <div id="explanation-image-container" class="text-center mb-3 d-none">
+                                <img id="explanation-image" src="" alt="解説の画像" class="img-fluid w-100 rounded shadow-sm">
+                            </div>
+                            
+                            <div>
+                                <a id="explanation-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-info">
+                                    詳細ページを開く ↗
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- アクションボタンエリア -->
+                        <div class="d-flex justify-content-center gap-2 mt-3">
+                            <button id="review-later-btn" class="btn btn-outline-warning d-none">⭐ 後で見直す</button>
+                            <button id="next-btn" class="btn btn-primary px-4 d-none">次の問題へ</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 完了画面 -->
+                <div id="completion-container" class="text-center d-none py-4">
+                    <h3 class="text-success mb-3">全問クリア！</h3>
+                    <p class="text-muted mb-4">お疲れ様でした。</p>
+                    
+                    <!-- 一発正解数の表示パネル -->
+                    <div class="card bg-light border-0 mb-4 mx-auto shadow-sm" style="max-width: 300px;">
+                        <div class="card-body">
+                            <h5 class="card-title text-secondary fs-6">一発正解数</h5>
+                            <p class="display-4 mb-0 text-primary fw-bold">
+                                <span id="first-try-count-display">0</span><span class="fs-4 text-muted fw-normal"> / <span id="total-questions-display">0</span></span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- ボタンエリア -->
+                    <div class="d-grid gap-2 col-10 mx-auto">
+                        <button id="retry-missed-btn" onclick="retryMissedQuestions()" class="btn btn-danger fw-bold d-none">
+                            ⚠️ 不正解だった問題に再チャレンジ
+                        </button>
+                        <button id="retry-review-btn" onclick="retryReviewQuestions()" class="btn btn-warning text-dark fw-bold d-none">
+                            ⭐ 「後で見直す」問題にチャレンジ
+                        </button>
+                        <button onclick="initQuiz(true)" class="btn btn-outline-primary">
+                            最初からすべてやり直す
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const originalQuizData = [
+            // // エンタープライズアーキテクチャ
+            // {
+            //     category: "システム戦略",
+            //     question: "",
+            //     image: "", 
+            //     choices: ["", "", "", ""],
+            //     correctIndex: ,
+            //     explanation: "",
+            //     explanationImage: "",
+            //     explanationUrl: ""
+            // },
+            // // BPR（Business Process Re-engineering）
+            // {
+            //     category: "システム戦略",
+            //     question: "",
+            //     image: "", 
+            //     choices: ["", "", "", ""],
+            //     correctIndex: ,
+            //     explanation: "",
+            //     explanationImage: "",
+            //     explanationUrl: ""
+            // },
+            // // BPM（Business Process Management）
+            // {
+            //     category: "システム戦略",
+            //     question: "",
+            //     image: "", 
+            //     choices: ["", "", "", ""],
+            //     correctIndex: ,
+            //     explanation: "",
+            //     explanationImage: "",
+            //     explanationUrl: ""
+            // },
+            // RPA
+            {
+                category: "システム戦略",
+                question: "ソフトウェアを用いて、データ入力や照合などの人間が行っている定型的なパソコン操作や事務作業を自動化すること。",
+                image: "", 
+                choices: ["AI", "BPR", "ERP", "RPA"],
+                correctIndex: 3,
+                explanation: "「RPA」（Robotic Process Automation）とは、ソフトウェアを使って単純な事務作業を自動化することです。\n\nRPAを使うことで、人間が行っている単純な事務作業を自動化できるので、深刻な人手不足や人件費高騰などの問題を改善できます。\n\nRPAは定型的（決まっている）な業務しか対応できません。\n\n【AIとの違い】\nAIは学習データから自ら判断するのに対して、RPAは単純な作業を指示通りに実行します。",
+                explanationImage: "images/image080.png",
+                explanationUrl: "https://wa3.i-3-i.info/word16143.html"
+            },
+            // BPO（Business Process Outsourcing）
+            {
+                category: "システム戦略",
+                question: "自社の管理部門やコールセンターなど特定部門の業務全体を、外部の専門業者に委託すること",
+                image: "", 
+                choices: ["BCP", "BPO", "BPR", "ERP"],
+                correctIndex: 1,
+                explanation: "「BPO」（Business Process Outsourcing）とは、特定の業務全体を他社に外部委託してしまう手法です。\n\n例えば、経理、人事、総務などの管理部門やコールセンターなどの特定部門の業務全体を外部の専門業者に委託します。\n\n企業はBPOを使うことで、自社の核となる業務に集中できるようになります。",
+                explanationImage: "https://p.e-words.jp/img/Business-Process-Outsourcing.webp",
+                explanationUrl: "https://wa3.i-3-i.info/word12081.html"
+            },
+            // ワークフローシステム
+            {
+                category: "システム戦略",
+                question: "紙の書類を電子化して、社内の決裁申請手続きを効率化すること（例：交通費の清算を電子的に行う）",
+                image: "", 
+                choices: ["CRM", "ERP", "グループウェア", "ワークフローシステム"],
+                correctIndex: 3,
+                explanation: "「ワークフローシステム」とは、紙の書類を電子化して、社内の決裁申請手続きを効率化することです。\n\n例えば、交通費の精算を電子的に行うシステムや、みなさんが使っている欠席申請や公欠申請のシステムもワークフローシステムに当たります。\n\nワークフローシステムによって、申請から決裁完了までのスピードが上がります。",
+                explanationImage: "https://img.jinjibu.jp/updir/kiji/TRD22-1228-0101.png",
+                explanationUrl: "https://wa3.i-3-i.info/word18764.html"
+            },
+            // ホスティングサービス
+            {
+                category: "システム戦略",
+                question: "サービス事業者が用意したサーバーを借りるサービス",
+                image: "", 
+                choices: ["オンプレミス", "ハウジングサービス", "ホスティングサービス", "SaaS"],
+                correctIndex: 2,
+                explanation: "「ホスティングサービス」とは、サービス事業者が用意したサーバーをネットワーク経由で「借りる」サービスです。\n\n一般的には「レンタルサーバー」とも呼ばれます。\n\nサーバーの故障対応やメンテナンスはサービス事業者が行ってくれます。",
+                explanationImage: "https://knowledge.cpi.ad.jp/.assets/%E3%83%8F%E3%82%A6%E3%82%B7%E3%82%99%E3%83%B3%E3%82%AF%E3%82%99_Parts2_-1.png",
+                explanationUrl: "https://wa3.i-3-i.info/word1335.html"
+            },
+            // SaaS
+            {
+                category: "システム戦略",
+                question: "インターネット経由でアプリケーションソフトウェアの機能をいつでも使えるサービス",
+                image: "", 
+                choices: ["DaaS", "IaaS", "PaaS", "SaaS"],
+                correctIndex: 3,
+                explanation: "「SaaS」（Software as a Service）とは、ソフトウェアをインターネット上で提供するサービスです。\n\nたとえばGmailやクラスルームがSaaSの代表例です。\n\nSaaSでは、インタネット経由でソフトウェアをいつでも使うことができます。",
+                explanationImage: "images/image081.png",
+                explanationUrl: "https://wa3.i-3-i.info/word12212.html"
+            },
+            // BI（Business Intelligence）
+            {
+                category: "システム戦略",
+                question: "蓄積されている会計、販売、購買、顧客などの様々なデータを分析して、企業の意思決定を支援する手法。",
+                image: "", 
+                choices: ["POS", "BI", "電子ファイリングシステム", "ワークフローシステム"],
+                correctIndex: 1,
+                explanation: "「BI」（Business Intelligence）とは、社内外に蓄積されているデータを分析して、企業の意思決定に役立てようとする手法や技術です。\n\nたとえば、大量の購入データを分析すると、おむつを買った人はビールも買っていることが分かれば、おむつとビールを一緒に置けば売り上げを伸ばせるかもしれません。\n\n以前は、BIを行うには専門的な知識が必要でしたが、現在では、誰でも簡単にデータ分析が行える「BIツール」が多数用意されています。",
+                explanationImage: "images/image082.png",
+                explanationUrl: "https://wa3.i-3-i.info/word17807.html"
+            },
+            // ビッグデータ
+            {
+                category: "システム戦略",
+                question: "大量かつ多種多様で、更新頻度が高いデータの集まり",
+                image: "", 
+                choices: ["ビッグデータ", "デジタルディバイド", "データベース", "メタデータ"],
+                correctIndex: 0,
+                explanation: "「ビッグデータ」（Big Data）とは、膨大かつ多様で更新頻度の高いデータの集まりです。\n\nビッグデータには文字、音声、画像、動画などが含まれます。膨大で多様なデータを分析することで、従来の分析方法では見つけることのできなかったデータの傾向や関連性を見つけられるようになります。\n\nビッグデータには、Webサイトのアクセス履歴などリアルタイム性の高いデータも含めて処理の対象とします。",
+                explanationImage: "https://www.mdv.co.jp/ebm/wp-content/uploads/2024/04/column-01-01-1024x683.png",
+                explanationUrl: "https://wa3.i-3-i.info/word1305.html"
+            },
+            // データマイニング
+            {
+                category: "システム戦略",
+                question: "膨大なデータから、有益な情報を取り出すための手法",
+                image: "", 
+                choices: ["データウェアハウス", "データディクショナリ", "データフローダイアグラム", "データマイニング"],
+                correctIndex: 3,
+                explanation: "「データマイニング」（Data Mining）とは、企業が持つ膨大なデータから、有益な情報を取り出すための手法の総称です。\n\n。「マイニング」とは「掘る」という意味であり、ここでは大量のデータの中から価値のあるパターンや法則を「掘り出す」ことを指します。",
+                explanationImage: "images/image083.png",
+                explanationUrl: "https://wa3.i-3-i.info/word15759.html"
+            },
+            // ディジタルディバイド
+            {
+                category: "システム戦略",
+                question: "「情報格差」ともいわれ、コンピュータなどの情報機器を使いこなせる人と使いこなせない人との間に生じる、入手できる情報の質や量、収入などの格差",
+                image: "", 
+                choices: ["SNS", "デジタルサイネージ", "デジタルディバイド", "デジタルネイティブ"],
+                correctIndex: 2,
+                explanation: "「デジタルディバイド」（Digital Divide）とは、デジタルリテラシーの違いによって生じる、経済的·社会的な格差のことです。\n\n「ディバイド」とは「格差」という意味です。",
+                explanationImage: "images/image084.png",
+                explanationUrl: "https://wa3.i-3-i.info/word19567.html"
+            },
+            // ROI（Return On Investment）
+            {
+                category: "システム戦略",
+                question: "投資利益率ともいい、利益額を投資額で割ったもの",
+                image: "", 
+                choices: ["ROI", "ベンチマーク", "NPV", "機会損失"],
+                correctIndex: 0,
+                explanation: "ROI（Return On Investment：投資利益率）とは、費用対効果（コストパフォーマンス）を評価するための指標です。\n\n投資した金額に対して得られる利益の割合から求めます。\n\nROIの値が高いほど、費用対効果がよい投資であるといえます。",
+                explanationImage: "images/image085.png",
+                explanationUrl: "https://wa3.i-3-i.info/word15738.html"
+            },
+
+        ];
+
+        // 状態管理
+        let queueIndices = [];       
+        let attemptedIndices = [];   
+        let firstTryCorrectCount = 0;
+        let missedFirstTryIndices = []; 
+        let reviewLaterIndices = []; 
+        let currentQuestion = null;
+        let currentQuestionIndex = null; 
+
+        // --- テキストフォーマット用の関数 ---
+        // HTML特殊文字をエスケープ処理した上で、\n を <br> タグに変換します
+        function formatText(text) {
+            if (!text) return "";
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;")
+                .replace(/\n/g, "<br>");
+        }
+
+        // --- Cookie操作 ---
+        const COOKIE_NAME = "quiz_progress_fe05";
+
+        function saveProgressToCookie() {
+            const expires = new Date(Date.now() + 30 * 86400000).toUTCString();
+            const saveData = {
+                queue: queueIndices,
+                attempted: attemptedIndices,
+                firstTryCount: firstTryCorrectCount,
+                missedFirstTry: missedFirstTryIndices,
+                reviewLater: reviewLaterIndices
+            };
+            document.cookie = `${COOKIE_NAME}=${JSON.stringify(saveData)}; expires=${expires}; path=/`;
+        }
+
+        function loadProgressFromCookie() {
+            const match = document.cookie.match(new RegExp(`(?:^|; )${COOKIE_NAME}=([^;]+)`));
+            if (match) {
+                try {
+                    const parsed = JSON.parse(match[1]);
+                    if (Array.isArray(parsed)) {
+                        return { queue: parsed, attempted: [], firstTryCount: 0, missedFirstTry: [], reviewLater: [] };
+                    }
+                    return parsed;
+                } catch (e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        function clearProgressCookie() {
+            document.cookie = `${COOKIE_NAME}=; max-age=0; path=/`;
+        }
+
+        // --- DOM要素 ---
+        const progressBadge = document.getElementById("progress-badge");
+        const categoryBadge = document.getElementById("category-badge");
+        const questionText = document.getElementById("question-text");
+        
+        const questionImageContainer = document.getElementById("question-image-container");
+        const questionImage = document.getElementById("question-image");
+        
+        const choicesContainer = document.getElementById("choices-container");
+        const resultMessage = document.getElementById("result-message");
+        const nextBtn = document.getElementById("next-btn");
+        const reviewLaterBtn = document.getElementById("review-later-btn");
+        const resetBtn = document.getElementById("reset-btn");
+        const quizContainer = document.getElementById("quiz-container");
+        
+        const completionContainer = document.getElementById("completion-container");
+        const firstTryCountDisplay = document.getElementById("first-try-count-display");
+        const totalQuestionsDisplay = document.getElementById("total-questions-display");
+        const retryMissedBtn = document.getElementById("retry-missed-btn");
+        const retryReviewBtn = document.getElementById("retry-review-btn");
+        
+        const explanationContainer = document.getElementById("explanation-container");
+        const explanationText = document.getElementById("explanation-text");
+        
+        const explanationImageContainer = document.getElementById("explanation-image-container");
+        const explanationImage = document.getElementById("explanation-image");
+        
+        const explanationLink = document.getElementById("explanation-link");
+
+        // --- 初期化処理 ---
+        function initQuiz(forceReset = false) {
+            if (forceReset) {
+                clearProgressCookie();
+                queueIndices = null;
+            }
+
+            const savedData = loadProgressFromCookie();
+            const isValidSave = savedData && 
+                                Array.isArray(savedData.queue) &&
+                                savedData.queue.every(idx => idx >= 0 && idx < originalQuizData.length);
+
+            if (!forceReset && isValidSave) {
+                queueIndices = savedData.queue;
+                attemptedIndices = savedData.attempted || [];
+                firstTryCorrectCount = savedData.firstTryCount || 0;
+                missedFirstTryIndices = savedData.missedFirstTry || [];
+                reviewLaterIndices = savedData.reviewLater || [];
+            } else {
+                queueIndices = originalQuizData.map((_, index) => index);
+                attemptedIndices = [];
+                firstTryCorrectCount = 0;
+                missedFirstTryIndices = [];
+                reviewLaterIndices = [];
+            }
+
+            quizContainer.classList.remove("d-none");
+            completionContainer.classList.add("d-none");
+            resetBtn.style.display = "inline-block";
+            
+            loadNextQuestion();
+        }
+
+        // --- 不正解問題への再挑戦 ---
+        function retryMissedQuestions() {
+            queueIndices = [...missedFirstTryIndices];
+            attemptedIndices = [];
+            firstTryCorrectCount = 0;
+            missedFirstTryIndices = [];
+            saveProgressToCookie();
+            
+            quizContainer.classList.remove("d-none");
+            completionContainer.classList.add("d-none");
+            resetBtn.style.display = "inline-block";
+            
+            loadNextQuestion();
+        }
+
+        // --- 「後で見直す」問題への再挑戦 ---
+        function retryReviewQuestions() {
+            queueIndices = [...reviewLaterIndices];
+            attemptedIndices = [];
+            firstTryCorrectCount = 0;
+            missedFirstTryIndices = [];
+            saveProgressToCookie();
+            
+            quizContainer.classList.remove("d-none");
+            completionContainer.classList.add("d-none");
+            resetBtn.style.display = "inline-block";
+            
+            loadNextQuestion();
+        }
+
+        // --- 問題読み込み ---
+        function loadNextQuestion() {
+            if (queueIndices.length === 0) {
+                saveProgressToCookie(); 
+
+                quizContainer.classList.add("d-none");
+                completionContainer.classList.remove("d-none");
+                progressBadge.textContent = "クリア！";
+                resetBtn.style.display = "none";
+                
+                const currentSessionTotal = firstTryCorrectCount + missedFirstTryIndices.length;
+                firstTryCountDisplay.textContent = firstTryCorrectCount;
+                totalQuestionsDisplay.textContent = currentSessionTotal;
+
+                if (missedFirstTryIndices.length > 0) {
+                    retryMissedBtn.classList.remove("d-none");
+                } else {
+                    retryMissedBtn.classList.add("d-none");
+                }
+
+                if (reviewLaterIndices.length > 0) {
+                    retryReviewBtn.textContent = `⭐ 「後で見直す」問題にチャレンジ (${reviewLaterIndices.length}問)`;
+                    retryReviewBtn.classList.remove("d-none");
+                } else {
+                    retryReviewBtn.classList.add("d-none");
+                }
+                
+                return;
+            }
+
+            currentQuestionIndex = queueIndices[0];
+            currentQuestion = originalQuizData[currentQuestionIndex];
+
+            // UIの初期化
+            progressBadge.textContent = `残り ${queueIndices.length} 問`;
+            categoryBadge.textContent = currentQuestion.category;
+            
+            // 【変更】改行を反映させるため formatText を経由して innerHTML に挿入
+            questionText.innerHTML = formatText(currentQuestion.question);
+            
+            // 問題画像の表示判定
+            if (currentQuestion.image) {
+                questionImage.src = currentQuestion.image;
+                questionImageContainer.classList.remove("d-none");
+            } else {
+                questionImage.src = "";
+                questionImageContainer.classList.add("d-none");
+            }
+
+            choicesContainer.innerHTML = "";
+            resultMessage.style.display = "none";
+            explanationContainer.classList.add("d-none");
+            nextBtn.classList.add("d-none");
+            reviewLaterBtn.classList.add("d-none");
+
+            if (reviewLaterIndices.includes(currentQuestionIndex)) {
+                reviewLaterBtn.classList.replace("btn-outline-warning", "btn-warning");
+                reviewLaterBtn.textContent = "⭐ 見直しリストに登録済み";
+            } else {
+                reviewLaterBtn.classList.replace("btn-warning", "btn-outline-warning");
+                reviewLaterBtn.textContent = "⭐ 後で見直す";
+            }
+
+            currentQuestion.choices.forEach((choice, index) => {
+                const button = document.createElement("button");
+                button.textContent = choice;
+                button.className = "btn btn-outline-secondary choice-btn p-3";
+                button.onclick = () => checkAnswer(index, button);
+                choicesContainer.appendChild(button);
+            });
+        }
+
+        // --- 解答チェック ---
+        function checkAnswer(selectedIndex, clickedButton) {
+            const buttons = choicesContainer.querySelectorAll("button");
+            buttons.forEach(btn => btn.disabled = true);
+
+            const answeredIndex = queueIndices.shift(); 
+            
+            const isFirstTry = !attemptedIndices.includes(answeredIndex);
+            if (isFirstTry) {
+                attemptedIndices.push(answeredIndex);
+            }
+            
+            resultMessage.style.display = "block";
+
+            if (selectedIndex === currentQuestion.correctIndex) {
+                if (isFirstTry) {
+                    firstTryCorrectCount++;
+                }
+
+                clickedButton.classList.remove("btn-outline-secondary");
+                clickedButton.classList.add("btn-success", "text-white");
+                resultMessage.textContent = "⭕ 正解！";
+                resultMessage.className = "text-success mb-2";
+            } else {
+                if (isFirstTry) {
+                    missedFirstTryIndices.push(answeredIndex);
+                }
+                
+                queueIndices.push(answeredIndex);
+
+                clickedButton.classList.remove("btn-outline-secondary");
+                clickedButton.classList.add("btn-danger", "text-white");
+                buttons[currentQuestion.correctIndex].classList.remove("btn-outline-secondary");
+                buttons[currentQuestion.correctIndex].classList.add("btn-success", "text-white");
+
+                resultMessage.textContent = "❌ 不正解... (後で再出題されます)";
+                resultMessage.className = "text-danger mb-2";
+            }
+
+            saveProgressToCookie();
+
+            // 解説の表示ロジック
+            if (currentQuestion.explanation) {
+                // 【変更】改行を反映させるため formatText を経由して innerHTML に挿入
+                explanationText.innerHTML = formatText(currentQuestion.explanation);
+                
+                if (currentQuestion.explanationImage) {
+                    explanationImage.src = currentQuestion.explanationImage;
+                    explanationImageContainer.classList.remove("d-none");
+                } else {
+                    explanationImage.src = "";
+                    explanationImageContainer.classList.add("d-none");
+                }
+
+                if (currentQuestion.explanationUrl) {
+                    explanationLink.href = currentQuestion.explanationUrl;
+                    explanationLink.classList.remove("d-none");
+                } else {
+                    explanationLink.classList.add("d-none");
+                }
+                explanationContainer.classList.remove("d-none");
+            }
+
+            nextBtn.classList.remove("d-none");
+            reviewLaterBtn.classList.remove("d-none");
+        }
+
+        // --- 「後で見直す」ボタンのクリック処理 ---
+        reviewLaterBtn.addEventListener("click", () => {
+            if (reviewLaterIndices.includes(currentQuestionIndex)) {
+                reviewLaterIndices = reviewLaterIndices.filter(index => index !== currentQuestionIndex);
+                saveProgressToCookie();
+                
+                reviewLaterBtn.classList.replace("btn-warning", "btn-outline-warning");
+                reviewLaterBtn.textContent = "⭐ 後で見直す";
+            } else {
+                reviewLaterIndices.push(currentQuestionIndex);
+                saveProgressToCookie();
+                
+                reviewLaterBtn.classList.replace("btn-outline-warning", "btn-warning");
+                reviewLaterBtn.textContent = "⭐ 見直しリストに登録済み";
+            }
+        });
+
+        // --- リセット処理 ---
+        resetBtn.addEventListener("click", () => {
+            if (confirm("これまでの解答状況をリセットして、最初からやり直しますか？")) {
+                initQuiz(true);
+            }
+        });
+
+        // イベント設定
+        nextBtn.addEventListener("click", loadNextQuestion);
+        window.onload = () => initQuiz(false);
+    </script>
+</body>
+</html>
